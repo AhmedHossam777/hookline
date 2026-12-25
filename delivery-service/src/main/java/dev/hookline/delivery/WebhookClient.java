@@ -1,5 +1,6 @@
 package dev.hookline.delivery;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
@@ -14,15 +15,13 @@ import java.util.Set;
 
 @Component
 public class WebhookClient {
-	private static final Set<String> ALLOWED = Set.of(
-					"<http://127.0.0.1:8081/hooks/warehouse>",
-					"<http://127.0.0.1:8081/hooks/accounting>");
+	private record Webhook(String eventId, String eventType, JsonNode payload) {}
 
-	private record Webhook(String eventId, String eventType, JsonNode payload) {} // response dto
-
+	private final Set<String> allowed;
 	private final RestClient http;
 
-	public WebhookClient() {
+	public WebhookClient(@Value("${hookline.receiver-url}") String receiverUrl) {
+		allowed = Set.of(receiverUrl + "/hooks/warehouse", receiverUrl + "/hooks/accounting");
 		var client = HttpClient.newBuilder()
 		                       .connectTimeout(Duration.ofSeconds(2))
 		                       .followRedirects(HttpClient.Redirect.NEVER)
@@ -33,7 +32,7 @@ public class WebhookClient {
 	}
 
 	public int send(String url, String eventId, String eventType, JsonNode payload) {
-		if (url == null || !ALLOWED.contains(url)) {
+		if (url == null || !allowed.contains(url)) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown target");
 		}
 

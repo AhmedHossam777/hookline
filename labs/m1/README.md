@@ -34,6 +34,12 @@ Compose runs `labs/m1/bootstrap.sql` when PostgreSQL initializes the volume. It 
 
 ## Subscription database
 
-On startup, Flyway applies the migrations in `subscription-service/src/main/resources/db/migration` to the `subscriptions` schema. The first migration creates `targets` or keeps the table and its rows if you already ran `targets.sql`. Hibernate then validates the JPA mapping.
+On startup, Flyway applies the migrations in `subscription-service/src/main/resources/db/migration` to the `subscriptions` schema. The first migration creates `targets` or keeps the table and its rows if you already ran `targets.sql`. The second repairs the warehouse and accounting URLs that the original registration code saved with angle brackets. Hibernate then validates the JPA mapping.
 
-With JDK 25 or later and Docker running, use `mvn -pl subscription-service -am test` from the project root. The tests start a separate PostgreSQL 17 container and leave the Compose database untouched.
+## Webhook delivery
+
+Run `chaos-receiver` on port 8081 alongside the three services. Ingestion looks up active targets using `hookline.subscription-url` and sends each matching target and event to `hookline.delivery-url`. Subscription and Delivery must use the same `hookline.receiver-url` (default `http://127.0.0.1:8081`). If you change it, register existing subscriptions again to update their stored URLs.
+
+The warehouse returns HTTP 204 and accounting deliberately returns HTTP 503. Both are recorded attempts. A missing response gives `DISPATCH_INCOMPLETE`. Ingestion stores an event before dispatch, so posting its ID again returns HTTP 409 even after an incomplete dispatch.
+
+With JDK 25 or later and Docker running, use `mvn verify` from the project root. The tests use temporary PostgreSQL 17 containers and leave the Compose database untouched.

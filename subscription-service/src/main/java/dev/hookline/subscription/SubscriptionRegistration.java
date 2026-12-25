@@ -1,16 +1,22 @@
 package dev.hookline.subscription;
 
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequiredArgsConstructor
 public class SubscriptionRegistration {
 	public record Registration(String eventType, String receiver, Boolean active) {}
 
 	private final SubscriptionRepository subscriptions;
+	private final String receiverUrl;
+
+	public SubscriptionRegistration(SubscriptionRepository subscriptions,
+	                                @Value("${hookline.receiver-url}") String receiverUrl) {
+		this.subscriptions = subscriptions;
+		this.receiverUrl = receiverUrl;
+	}
 
 	@PutMapping("/subscriptions/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
@@ -27,7 +33,7 @@ public class SubscriptionRegistration {
 							"Unknown receiver");
 		}
 
-		String url = "http://127.0.0.1:8081/hooks/" + input.receiver();
+		String url = receiverUrl + "/hooks/" + input.receiver();
 		int changed = subscriptions.upsert(id, input.eventType(), url, input.active());
 		if (changed == 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
