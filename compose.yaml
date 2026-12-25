@@ -1,0 +1,25 @@
+name: hookline-m1
+
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: hookline_m1
+    env_file:
+      - ./labs/m1/.db.env
+      - ./subscription-service/.db.env
+      - ./delivery-service/.db.env
+      - ./ingestion-service/.db.env
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./labs/m1/bootstrap.sql:/docker-entrypoint-initdb.d/10-bootstrap.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "hookline_m1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  data:
