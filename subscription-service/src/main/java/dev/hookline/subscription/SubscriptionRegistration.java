@@ -1,19 +1,16 @@
 package dev.hookline.subscription;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
+@RequiredArgsConstructor
 public class SubscriptionRegistration {
 	public record Registration(String eventType, String receiver, Boolean active) {}
 
-	private final JdbcTemplate db;
-
-	public SubscriptionRegistration(JdbcTemplate db) {
-		this.db = db;
-	}
+	private final SubscriptionRepository subscriptions;
 
 	@PutMapping("/subscriptions/{id}")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
@@ -30,17 +27,8 @@ public class SubscriptionRegistration {
 							"Unknown receiver");
 		}
 
-		String url = "<http://127.0.0.1:8081/hooks/>" + input.receiver();
-		int changed = db.update("""
-                INSERT INTO subscriptions.targets AS existing
-                    (id, event_type, callback_url, active)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT (id) DO UPDATE
-                SET callback_url = EXCLUDED.callback_url,
-                    active = EXCLUDED.active
-                WHERE existing.event_type = EXCLUDED.event_type
-                """, id, input.eventType(), url, input.active());
-
+		String url = "http://127.0.0.1:8081/hooks/" + input.receiver();
+		int changed = subscriptions.upsert(id, input.eventType(), url, input.active());
 		if (changed == 0) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 							"A subscription cannot change event type");

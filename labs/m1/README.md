@@ -30,4 +30,10 @@ For a **new volume**, generate local passwords from the project root before star
 )
 ```
 
-Compose runs `labs/m1/bootstrap.sql` when PostgreSQL initializes the volume. It creates the three logins and schemas. No application tables are created. Keep the original password files while using that volume. Editing a file alone will not change an existing PostgreSQL password.
+Compose runs `labs/m1/bootstrap.sql` when PostgreSQL initializes the volume. It creates the three logins and schemas. Keep the original password files while using that volume. Editing a file alone will not change an existing PostgreSQL password.
+
+## Subscription database
+
+On startup, Flyway applies the migrations in `subscription-service/src/main/resources/db/migration` to the `subscriptions` schema. The first migration creates `targets` or keeps the table and its rows if you already ran `targets.sql`. Hibernate then validates the JPA mapping.
+
+With JDK 25 or later and Docker running, use `mvn -pl subscription-service -am test` from the project root. The tests start a separate PostgreSQL 17 container and leave the Compose database untouched.
