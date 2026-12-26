@@ -1,0 +1,16 @@
+[
+  {
+    "eventId": "evt-42",
+    "uri": "/internal/attempts?eventId=evt-42",
+    "body": [
+      {"subscriptionId":"sub-7","attemptNo":1,"sentTo":"https://warehouse.example/paid","statusCode":204},
+      {"subscriptionId":"sub-7","attemptNo":2,"sentTo":"https://warehouse.example/paid","statusCode":201},
+      {"subscriptionId":"sub-8","attemptNo":1,"sentTo":"https://accounting.example/paid","statusCode":503}
+    ]
+  },
+  {
+    "eventId": "evt-none",
+    "uri": "/internal/attempts?eventId=evt-none",
+    "body": []
+  }
+]
