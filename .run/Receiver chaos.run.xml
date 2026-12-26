@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Receiver · chaos" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <envs>
+      <env name="SPRING_PROFILES_ACTIVE" value="chaos" />
+    </envs>
+    <module name="chaos-receiver" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="dev.hookline.receiver.ChaosReceiverApplication" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
