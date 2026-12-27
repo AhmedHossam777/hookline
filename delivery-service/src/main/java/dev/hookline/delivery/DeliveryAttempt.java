@@ -4,6 +4,8 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import org.springframework.data.domain.Persistable;
 
+import java.time.Instant;
+
 @Entity
 @Table(schema = "delivery", name = "attempts")
 public class DeliveryAttempt implements Persistable<AttemptId> {
@@ -20,6 +22,10 @@ public class DeliveryAttempt implements Persistable<AttemptId> {
 
 	@Transient
 	private boolean newRow = true;
+
+	@Getter
+	@Column(name = "recorded_at", insertable = false, updatable = false)
+	private Instant recordedAt;
 
 	protected DeliveryAttempt() {}
 
