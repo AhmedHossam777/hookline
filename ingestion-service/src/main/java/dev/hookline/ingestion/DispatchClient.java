@@ -2,16 +2,15 @@ package dev.hookline.ingestion;
 
 import java.net.http.HttpClient;
 import java.time.Duration;
+import java.util.function.Supplier;
 
-import org.springframework.beans.factory.annotation.Value;
+import jakarta.annotation.PreDestroy;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import tools.jackson.databind.JsonNode;
 
-@Component
 public class DispatchClient {
 	public record Target(String subscriptionId, String targetUrl) {}
 
@@ -20,25 +19,35 @@ public class DispatchClient {
 
 	public record Receipt(String subscriptionId, int statusCode) {}
 
-	private final RestClient subscriptions;
-	private final RestClient delivery;
+	private final Supplier<String> subscriptions;
+	private final Supplier<String> delivery;
+	private final HttpClient transport;
+	private final RestClient http;
 
-	public DispatchClient(@Value("${hookline.subscription-url}") String subscriptionUrl,
-	                      @Value("${hookline.delivery-url}") String deliveryUrl) {
-		var client = HttpClient.newBuilder()
-		                       .connectTimeout(Duration.ofSeconds(2))
-		                       .followRedirects(HttpClient.Redirect.NEVER)
-		                       .build();
-		var factory = new JdkClientHttpRequestFactory(client);
+	public DispatchClient(String subscriptionUrl, String deliveryUrl) {
+		this(() -> subscriptionUrl, () -> deliveryUrl);
+	}
+
+	DispatchClient(Supplier<String> subscriptions, Supplier<String> delivery) {
+		this.subscriptions = subscriptions;
+		this.delivery = delivery;
+		transport = HttpClient.newBuilder()
+		                      .connectTimeout(Duration.ofSeconds(2))
+		                      .followRedirects(HttpClient.Redirect.NEVER)
+		                      .build();
+		var factory = new JdkClientHttpRequestFactory(transport);
 		factory.setReadTimeout(Duration.ofSeconds(6));
-		subscriptions = RestClient.builder().baseUrl(subscriptionUrl).requestFactory(factory).build();
-		delivery = RestClient.builder().baseUrl(deliveryUrl).requestFactory(factory).build();
+		http = RestClient.builder().requestFactory(factory).build();
+	}
+
+	@PreDestroy
+	void closeTransport() {
+		transport.shutdown();
 	}
 
 	public Target[] targets(String type) {
-
-		Target[] targets = subscriptions.get()
-				.uri("/internal/targets?type={type}", type)
+		Target[] targets = http.get()
+				.uri(subscriptions.get() + "/internal/targets?type={type}", type)
 				.retrieve().body(Target[].class);
 
 		if (targets == null) {
@@ -57,8 +66,8 @@ public class DispatchClient {
 		var command = new Command(event.id(), event.eventType(), event.payload(),
 						target.subscriptionId(), target.targetUrl());
 
-		Receipt receipt = delivery.post()
-				.uri("/internal/attempts")
+		Receipt receipt = http.post()
+				.uri(delivery.get() + "/internal/attempts")
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(command)
 				.retrieve().body(Receipt.class);

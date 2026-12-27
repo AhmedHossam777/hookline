@@ -22,6 +22,7 @@
         <module>ingestion-service</module>
         <module>query-service</module>
         <module>config-server</module>
+        <module>discovery-server</module>
     </modules>
 
     <properties>

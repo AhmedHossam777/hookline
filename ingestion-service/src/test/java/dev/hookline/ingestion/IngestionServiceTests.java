@@ -22,6 +22,7 @@ class IngestionServiceTests {
 	private final IncomingEvent event = new IncomingEvent("evt1", "order.created", json.readTree("{\"amount\":42}"));
 	private final ConcurrentLinkedQueue<JsonNode> commands = new ConcurrentLinkedQueue<>();
 	private HttpServer server;
+	private DispatchClient dispatch;
 	private IngestionService ingestion;
 
 	@BeforeEach
@@ -37,11 +38,13 @@ class IngestionServiceTests {
 		String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
 		var events = mock(EventRepository.class);
 		when(events.insertOnce(event.id(), event.eventType(), event.payload().toString())).thenReturn(1, 0);
-		ingestion = new IngestionService(events, new DispatchClient(baseUrl, baseUrl));
+		dispatch = new DispatchClient(baseUrl, baseUrl);
+		ingestion = new IngestionService(events, dispatch);
 	}
 
 	@AfterEach
 	void stop() {
+		dispatch.closeTransport();
 		server.stop(0);
 	}
 
