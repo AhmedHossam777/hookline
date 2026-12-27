@@ -1,10 +1,12 @@
 package dev.hookline.delivery;
 
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.cloud.autoconfigure.RefreshAutoConfiguration;
 
 import java.time.Duration;
 
@@ -16,6 +18,7 @@ class WebhookTimeoutsTest {
 	static class BindingOnly {}
 
 	private final ApplicationContextRunner runner = new ApplicationContextRunner()
+			.withConfiguration(AutoConfigurations.of(RefreshAutoConfiguration.class))
 			.withInitializer(new ConfigDataApplicationContextInitializer())
 			.withUserConfiguration(BindingOnly.class)
 			.withPropertyValues("spring.config.location=classpath:/application.properties");
@@ -24,8 +27,9 @@ class WebhookTimeoutsTest {
 	void baseFilePreservesTheOriginalTimeouts() {
 		runner.withPropertyValues("spring.profiles.active=default").run(context -> {
 			assertThat(context).hasNotFailed();
-			assertThat(context.getBean(WebhookTimeouts.class))
-					.isEqualTo(new WebhookTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(3)));
+			var settings = context.getBean(WebhookTimeouts.class);
+			assertThat(settings.connectTimeout()).isEqualTo(Duration.ofSeconds(2));
+			assertThat(settings.readTimeout()).isEqualTo(Duration.ofSeconds(3));
 		});
 	}
 
@@ -33,8 +37,9 @@ class WebhookTimeoutsTest {
 	void tightChangesOnlyTheReadTimeout() {
 		runner.withPropertyValues("spring.profiles.active=tight").run(context -> {
 			assertThat(context).hasNotFailed();
-			assertThat(context.getBean(WebhookTimeouts.class))
-					.isEqualTo(new WebhookTimeouts(Duration.ofSeconds(2), Duration.ofMillis(250)));
+			var settings = context.getBean(WebhookTimeouts.class);
+			assertThat(settings.connectTimeout()).isEqualTo(Duration.ofSeconds(2));
+			assertThat(settings.readTimeout()).isEqualTo(Duration.ofMillis(250));
 		});
 	}
 
