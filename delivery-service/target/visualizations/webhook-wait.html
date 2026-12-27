@@ -1,0 +1,86 @@
+<div id="hookline-wait-demo">
+  <style>
+    #hookline-wait-demo {display:grid;gap:14px}
+    #hookline-wait-demo .wait-params {display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center}
+    #hookline-wait-demo .wait-row {display:grid;gap:6px}
+    #hookline-wait-demo .wait-label {display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+    #hookline-wait-demo .wait-track {height:12px;border-radius:3px;background:color-mix(in srgb,var(--foreground) 7%,transparent);overflow:hidden}
+    #hookline-wait-demo .wait-fill {height:100%;border-radius:3px;background:var(--viz-series-1)}
+    #hookline-wait-demo .wait-fill[data-time="receiver"] {background:var(--viz-series-2)}
+    #hookline-wait-demo .wait-code {overflow-wrap:anywhere;font-size:0.93em;white-space:normal}
+    #hookline-wait-demo .wait-view {display:grid;gap:14px}
+    #hookline-wait-demo .wait-result {font-weight:500}
+  </style>
+  <h3>Will delivery receive a reply?</h3>
+  <div class="viz-controls">
+    <label class="form-label">Delivery profile
+      <select class="form-select" data-choice="profile">
+        <option value="default">Default</option>
+        <option value="tight" selected>tight</option>
+      </select>
+    </label>
+    <label class="form-label">Accounting mode
+      <select class="form-select" data-choice="mode">
+        <option value="SLOW" selected>SLOW · 750 ms</option>
+        <option value="FAST">FAST · no delay</option>
+        <option value="FAIL">FAIL · no delay</option>
+        <option value="HANG">HANG · 5 s</option>
+      </select>
+    </label>
+  </div>
+  <label class="form-check form-switch">
+    <input class="form-check-input" type="checkbox" data-choice="override">
+    <span class="form-check-label">Override read timeout with a 2 s environment variable</span>
+  </label>
+  <div class="wait-view tabular-nums" aria-live="polite">
+    <div class="wait-params">
+      <code class="wait-code">new WebhookTimeouts(<wbr>Duration.ofSeconds(2), <wbr><strong data-item="duration">Duration.ofMillis(250)</strong>)</code>
+    </div>
+    <div class="wait-row">
+      <div class="wait-label"><span>Delivery’s request limit</span><strong data-item="limit">250 ms</strong></div>
+      <div class="wait-track" aria-hidden="true"><div class="wait-fill" data-time="delivery" style="width:8.333%"></div></div>
+    </div>
+    <div class="wait-row">
+      <div class="wait-label"><span>Accounting’s delay</span><strong data-item="reply">750 ms · planned 204</strong></div>
+      <div class="wait-track" aria-hidden="true"><div class="wait-fill" data-time="receiver" style="width:25%"></div></div>
+    </div>
+    <div class="wait-result" data-item="result">Delivery times out → HTTP 502 · No receipt</div>
+  </div>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('hookline-wait-demo')
+  const pick = name => root.querySelector('[data-choice="' + name + '"]')
+  const show = (name, value) => {root.querySelector('[data-item="' + name + '"]').textContent = value}
+  const bar = (name, fraction) => {root.querySelector('[data-time="' + name + '"]').style.width = (fraction * 100) + '%'}
+  const modes = {SLOW:[750,204], FAST:[0,204], FAIL:[0,503], HANG:[5000,204]}
+  const profile = pick('profile'), mode = pick('mode'), override = pick('override')
+  function render() {
+    const ms = override.checked ? 2000 : profile.value === 'tight' ? 250 : 3000
+    const [delay,status] = modes[mode.value]
+    const scale = Math.max(3000,delay)
+    show('duration', ms === 250 ? 'Duration.ofMillis(250)' : 'Duration.ofSeconds(' + ms/1000 + ')')
+    show('limit', ms + ' ms')
+    show('reply', delay + ' ms · planned ' + status)
+    bar('delivery',ms/scale)
+    bar('receiver',delay/scale)
+    show('result', delay > ms ? 'Delivery times out → HTTP 502 · No receipt' : 'Delivery gets a response → HTTP 200 · Receipt records ' + status)
+  }
+  function restore(state) {
+    const saved = state?.modelContent
+    profile.value = saved?.profile === 'default' ? 'default' : 'tight'
+    mode.value = Object.hasOwn(modes,saved?.mode) ? saved.mode : 'SLOW'
+    override.checked = saved?.override === true
+    render()
+  }
+  restore(window.openai?.widgetState)
+  window.addEventListener('openai:set_globals',event => {
+    if (event.detail?.globals && 'widgetState' in event.detail.globals) restore(event.detail.globals.widgetState)
+  })
+  for (const field of [profile,mode,override]) field.addEventListener('change',() => {
+    render()
+    const modelContent = {profile:profile.value,mode:mode.value,override:override.checked}
+    window.openai?.setWidgetState?.({modelContent,privateContent:null}).catch(() => {})
+  })
+})()
+</script>

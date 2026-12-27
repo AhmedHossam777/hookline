@@ -1,5 +1,6 @@
 package dev.hookline.delivery;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -10,25 +11,28 @@ import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.JsonNode;
 
 import java.net.http.HttpClient;
-import java.time.Duration;
 import java.util.Set;
 
+@Slf4j
 @Component
 public class WebhookClient {
+
 	private record Webhook(String eventId, String eventType, JsonNode payload) {}
 
 	private final Set<String> allowed;
 	private final RestClient http;
 
-	public WebhookClient(@Value("${hookline.receiver-url}") String receiverUrl) {
+	public WebhookClient(@Value("${hookline.receiver-url}") String receiverUrl,
+	                     WebhookTimeouts timeouts) {
 		allowed = Set.of(receiverUrl + "/hooks/warehouse", receiverUrl + "/hooks/accounting");
 		var client = HttpClient.newBuilder()
-		                       .connectTimeout(Duration.ofSeconds(2))
+		                       .connectTimeout(timeouts.connectTimeout())
 		                       .followRedirects(HttpClient.Redirect.NEVER)
 		                       .build();
 		var factory = new JdkClientHttpRequestFactory(client);
-		factory.setReadTimeout(Duration.ofSeconds(3));
+		factory.setReadTimeout(timeouts.readTimeout());
 		http = RestClient.builder().requestFactory(factory).build();
+		log.info("Webhook timeouts connect={} read={}", timeouts.connectTimeout(), timeouts.readTimeout());
 	}
 
 	public int send(String url, String eventId, String eventType, JsonNode payload) {

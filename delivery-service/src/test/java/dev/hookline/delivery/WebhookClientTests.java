@@ -7,6 +7,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
+import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -28,7 +29,8 @@ class WebhookClientTests {
 		receiver.start();
 		try {
 			String base = "http://127.0.0.1:" + receiver.getAddress().getPort();
-			var client = new WebhookClient(base);
+			var timeouts = new WebhookTimeouts(Duration.ofSeconds(2), Duration.ofSeconds(3));
+			var client = new WebhookClient(base, timeouts);
 			var payload = new JsonMapper().createObjectNode();
 			assertThat(client.send(base + "/hooks/warehouse", "evt", "paid", payload)).isEqualTo(204);
 			assertThat(client.send(base + "/hooks/accounting", "evt", "paid", payload)).isEqualTo(503);
