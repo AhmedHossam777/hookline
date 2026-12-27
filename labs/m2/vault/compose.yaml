@@ -1,0 +1,35 @@
+services:
+  vault:
+    image: hashicorp/vault:2.2.3
+    command: [ "server", "-dev", "-dev-listen-address=0.0.0.0:8200" ]
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+    cap_add: [ IPC_LOCK ]
+    ports:
+      - "127.0.0.1:18200:8200"
+    healthcheck:
+      test: [ "CMD", "vault", "status" ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  pg:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: hookline_vault
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        POSTGRES_PASSWORD=$$(cat /proc/sys/kernel/random/uuid)
+        export POSTGRES_PASSWORD
+        exec docker-entrypoint.sh postgres
+    tmpfs:
+      - /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55434:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d hookline_vault" ]
+      interval: 2s
+      timeout: 3s
+      retries: 30
