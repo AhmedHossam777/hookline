@@ -16,6 +16,7 @@
         <module name="subscription-service" />
         <module name="chaos-receiver" />
         <module name="ingestion-service" />
+        <module name="kafka-lab" />
         <module name="query-service" />
       </profile>
     </annotationProcessing>
@@ -28,6 +29,7 @@
       <module name="discovery-server" options="-parameters" />
       <module name="hookline" options="-parameters" />
       <module name="ingestion-service" options="-parameters" />
+      <module name="kafka-lab" options="-parameters" />
       <module name="query-service" options="-parameters" />
       <module name="subscription-service" options="-parameters" />
     </option>

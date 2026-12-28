@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Kafka · Delivery D1" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <option name="PROGRAM_PARAMETERS" value="--spring.profiles.active=worker --lab.worker=D1 --lab.group=lab-delivery" />
+    <module name="kafka-lab" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="dev.hookline.kafkalab.KafkaLabApplication" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
